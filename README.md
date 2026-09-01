@@ -1,9 +1,11 @@
 # OpenZoo AI Provider for the Vercel AI SDK
 
 Community provider for the [Vercel AI SDK](https://ai-sdk.dev) that gives access to
-[OpenZoo](https://openzoo.fun) — free, OpenAI-compatible inference with **no signup
-and no API key required** — via its hosted endpoint (`https://api.openzoo.fun/v1`)
-or a local gateway (`npx openzoo`, `http://localhost:8402/v1`).
+[OpenZoo](https://openzoo.fun) — pay-per-call, OpenAI-compatible inference with
+**no signup and no API key required** (each request settles via x402 or card) —
+via its hosted endpoint (`https://api.openzoo.fun/v1`) or a local gateway
+(`npx openzoo`, `http://localhost:8402/v1`) that pays automatically from a
+burner wallet.
 
 ## Installation
 
@@ -39,7 +41,7 @@ import { streamText } from 'ai';
 
 const result = streamText({
   model: openzoo('z-ai/glm-5.3-flash'),
-  prompt: 'Write a haiku about free inference.',
+  prompt: 'Write a haiku about pay-per-call inference.',
 });
 
 for await (const chunk of result.textStream) {
