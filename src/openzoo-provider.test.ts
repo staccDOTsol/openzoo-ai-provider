@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_API_KEY,
   DEFAULT_BASE_URL,
+  HOSTED_BASE_URL,
   createOpenZoo,
   openzoo,
 } from './index';
@@ -62,7 +63,9 @@ describe('openzoo (default provider instance)', () => {
 });
 
 describe('createOpenZoo configuration', () => {
-  it('targets the hosted endpoint by default', async () => {
+  it('targets the local npx openzoo proxy by default', async () => {
+    vi.stubEnv('OPENZOO_API_BASE', '');
+    vi.stubEnv('OPENZOO_BASE_URL', '');
     const fetch = mockChatCompletionFetch();
     const provider = createOpenZoo({ fetch });
 
@@ -70,23 +73,44 @@ describe('createOpenZoo configuration', () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url] = fetch.mock.calls[0] as unknown as [string];
-    expect(String(url)).toBe(`${DEFAULT_BASE_URL}/chat/completions`);
+    expect(DEFAULT_BASE_URL).toBe('http://localhost:8402/v1');
+    expect(String(url)).toBe('http://localhost:8402/v1/chat/completions');
   });
 
-  it('supports a baseURL override for the local gateway', async () => {
+  it('supports a baseURL override for the hosted gateway', async () => {
     const fetch = mockChatCompletionFetch();
     const provider = createOpenZoo({
-      baseURL: 'http://localhost:8402/v1/',
+      baseURL: `${HOSTED_BASE_URL}/`,
       fetch,
     });
 
     await provider('z-ai/glm-5.3-flash').doGenerate({ prompt: TEST_PROMPT });
 
     const [url] = fetch.mock.calls[0] as unknown as [string];
-    expect(String(url)).toBe('http://localhost:8402/v1/chat/completions');
+    expect(String(url)).toBe('https://api.openzoo.fun/v1/chat/completions');
   });
 
-  it('falls back to the literal sk-openzoo key when no key is configured', async () => {
+  it('honors OPENZOO_API_BASE, then the OPENZOO_BASE_URL alias', async () => {
+    vi.stubEnv('OPENZOO_BASE_URL', 'http://localhost:9999/v1');
+    let fetch = mockChatCompletionFetch();
+    await createOpenZoo({ fetch })('z-ai/glm-5.3-flash').doGenerate({
+      prompt: TEST_PROMPT,
+    });
+    expect(String((fetch.mock.calls[0] as unknown as [string])[0])).toBe(
+      'http://localhost:9999/v1/chat/completions',
+    );
+
+    vi.stubEnv('OPENZOO_API_BASE', 'http://localhost:8412/v1/');
+    fetch = mockChatCompletionFetch();
+    await createOpenZoo({ fetch })('z-ai/glm-5.3-flash').doGenerate({
+      prompt: TEST_PROMPT,
+    });
+    expect(String((fetch.mock.calls[0] as unknown as [string])[0])).toBe(
+      'http://localhost:8412/v1/chat/completions',
+    );
+  });
+
+  it('falls back to the placeholder sk-openzoo key when no key is configured', async () => {
     vi.stubEnv('OPENZOO_API_KEY', '');
     delete process.env.OPENZOO_API_KEY;
 

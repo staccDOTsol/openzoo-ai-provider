@@ -1,11 +1,10 @@
 # OpenZoo AI Provider for the Vercel AI SDK
 
 Community provider for the [Vercel AI SDK](https://ai-sdk.dev) that gives access to
-[OpenZoo](https://openzoo.fun) — pay-per-call, OpenAI-compatible inference with
-**no signup and no API key required** (each request settles via x402 or card) —
-via its hosted endpoint (`https://api.openzoo.fun/v1`) or a local gateway
-(`npx openzoo`, `http://localhost:8402/v1`) that pays automatically from a
-burner wallet.
+[OpenZoo](https://openzoo.fun) — pay-per-call, OpenAI-compatible inference. The
+key-free path is the **local x402-paying proxy**: `npx openzoo` listens on
+`http://localhost:8402/v1` and pays for each call on chain from a local burner
+wallet. No account, no API key.
 
 ## Installation
 
@@ -15,9 +14,16 @@ npm install openzoo-ai-provider
 
 ## Setup
 
-There is nothing to set up. OpenZoo accepts any API key — the provider defaults to
-the `OPENZOO_API_KEY` environment variable if present, and otherwise sends the
-literal `sk-openzoo`. You never need to create an account or set a variable.
+Start the proxy and fund its wallet with USDC on Solana or Base:
+
+```bash
+npx openzoo            # OpenAI-compatible endpoint on http://localhost:8402/v1
+npx openzoo address    # the burner wallet to fund
+```
+
+The provider defaults to `http://localhost:8402/v1`. The proxy ignores the API
+key, so the provider sends the `OPENZOO_API_KEY` environment variable if present
+and otherwise the placeholder `sk-openzoo`. Nothing else to configure.
 
 ## Usage
 
@@ -49,39 +55,35 @@ for await (const chunk of result.textStream) {
 }
 ```
 
-### Local gateway
+### Hosted gateway
 
-Run the local OpenZoo gateway and point the provider at it:
+`https://api.openzoo.fun/v1` answers HTTP 402 unless the caller pays x402 (which
+a plain client cannot do) or presents an OpenZoo subscription key
+(`ozk_live_...`). If you hold one, either set the environment:
 
 ```bash
-npx openzoo
+export OPENZOO_API_BASE=https://api.openzoo.fun/v1   # alias: OPENZOO_BASE_URL
+export OPENZOO_API_KEY=ozk_live_...
 ```
 
-```ts
-import { createOpenZoo } from 'openzoo-ai-provider';
-
-const openzoo = createOpenZoo({
-  baseURL: 'http://localhost:8402/v1',
-});
-```
-
-### Custom configuration
+or configure it explicitly:
 
 ```ts
-import { createOpenZoo } from 'openzoo-ai-provider';
+import { createOpenZoo, HOSTED_BASE_URL } from 'openzoo-ai-provider';
 
 const openzoo = createOpenZoo({
-  apiKey: 'sk-anything-works', // optional — any value is accepted
-  baseURL: 'https://api.openzoo.fun/v1',
+  baseURL: HOSTED_BASE_URL,
+  apiKey: 'ozk_live_...',
   headers: { 'X-Custom': 'value' },
 });
 ```
 
 ## Available Models
 
-The model list is free to query at any time:
+The model list is free to read from the proxy or the hosted gateway:
 
 ```bash
+curl http://localhost:8402/v1/models
 curl https://api.openzoo.fun/v1/models
 ```
 

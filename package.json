@@ -1,7 +1,7 @@
 {
   "name": "openzoo-ai-provider",
-  "version": "0.1.0",
-  "description": "OpenZoo provider for the Vercel AI SDK — free OpenAI-compatible inference, no signup required",
+  "version": "0.2.0",
+  "description": "OpenZoo provider for the Vercel AI SDK — pay-per-call OpenAI-compatible inference through the local npx openzoo x402 proxy, no account or API key",
   "license": "MIT",
   "author": "staccDOTsol <jarettrsdunn@gmail.com>",
   "homepage": "https://openzoo.fun",
@@ -59,7 +59,7 @@
     "vercel-ai-sdk",
     "openzoo",
     "llm",
-    "free",
+    "x402",
     "openai-compatible"
   ]
 }

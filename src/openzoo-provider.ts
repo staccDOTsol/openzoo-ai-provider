@@ -12,16 +12,19 @@ export type OpenZooChatModelId = 'z-ai/glm-5.3-flash' | (string & {});
 
 export interface OpenZooProviderSettings {
   /**
-  API key sent as the Bearer token. OpenZoo does not require signup — any
-  value is accepted. Defaults to the `OPENZOO_API_KEY` environment variable,
-  falling back to the literal `'sk-openzoo'`.
+  API key sent as the Bearer token. The local `npx openzoo` proxy ignores it,
+  so it defaults to the `OPENZOO_API_KEY` environment variable, falling back
+  to the placeholder `'sk-openzoo'`. Set it to an OpenZoo subscription key
+  (`ozk_live_...`) when targeting the hosted gateway.
   */
   apiKey?: string;
 
   /**
-  Base URL for API calls. Defaults to the hosted endpoint
-  `https://api.openzoo.fun/v1`. Point it at `http://localhost:8402/v1` to use
-  the local gateway started with `npx openzoo`.
+  Base URL for API calls. Defaults to the `OPENZOO_API_BASE` environment
+  variable (alias `OPENZOO_BASE_URL`), falling back to the local `npx openzoo`
+  proxy `http://localhost:8402/v1`, which pays each call over x402 from a
+  local burner wallet. The hosted gateway `https://api.openzoo.fun/v1` answers
+  402 unless the caller pays x402 or presents a subscription key.
   */
   baseURL?: string;
 
@@ -58,25 +61,40 @@ export interface OpenZooProvider extends ProviderV2 {
   languageModel(modelId: OpenZooChatModelId): LanguageModelV2;
 }
 
-export const DEFAULT_BASE_URL = 'https://api.openzoo.fun/v1';
+/**
+The local `npx openzoo` proxy: OpenAI-compatible, pays each call over x402
+from a local burner wallet, ignores the API key. This is the key-free path.
+*/
+export const DEFAULT_BASE_URL = 'http://localhost:8402/v1';
+/**
+The hosted gateway. Answers 402 unless the caller pays x402 or presents an
+OpenZoo subscription key (`ozk_live_...`). Only `/models` is free to read.
+*/
+export const HOSTED_BASE_URL = 'https://api.openzoo.fun/v1';
 export const DEFAULT_API_KEY = 'sk-openzoo';
+
+// Guarded access so the provider also works in non-Node runtimes.
+function env(): Record<string, string | undefined> | undefined {
+  return typeof globalThis.process !== 'undefined'
+    ? globalThis.process.env
+    : undefined;
+}
 
 function loadOpenZooApiKey(apiKey: string | undefined): string {
   if (apiKey != null) return apiKey;
+  return env()?.OPENZOO_API_KEY || DEFAULT_API_KEY;
+}
 
-  // Guarded access so the provider also works in non-Node runtimes.
-  const env =
-    typeof globalThis.process !== 'undefined'
-      ? globalThis.process.env
-      : undefined;
-
-  return env?.OPENZOO_API_KEY ?? DEFAULT_API_KEY;
+function loadOpenZooBaseURL(baseURL: string | undefined): string {
+  if (baseURL != null) return baseURL;
+  const e = env();
+  return e?.OPENZOO_API_BASE || e?.OPENZOO_BASE_URL || DEFAULT_BASE_URL;
 }
 
 export function createOpenZoo(
   options: OpenZooProviderSettings = {},
 ): OpenZooProvider {
-  const baseURL = withoutTrailingSlash(options.baseURL ?? DEFAULT_BASE_URL)!;
+  const baseURL = withoutTrailingSlash(loadOpenZooBaseURL(options.baseURL))!;
 
   const getHeaders = () => ({
     Authorization: `Bearer ${loadOpenZooApiKey(options.apiKey)}`,
@@ -119,8 +137,9 @@ export function createOpenZoo(
 }
 
 /**
-Default OpenZoo provider instance, pointed at the hosted endpoint
-`https://api.openzoo.fun/v1`. No signup required — the API key defaults to
-the `OPENZOO_API_KEY` environment variable or the literal `'sk-openzoo'`.
+Default OpenZoo provider instance, pointed at the local `npx openzoo` proxy
+`http://localhost:8402/v1` (override with `OPENZOO_API_BASE`). No account, no
+API key — the proxy pays each call over x402; the key defaults to the
+`OPENZOO_API_KEY` environment variable or the placeholder `'sk-openzoo'`.
 */
 export const openzoo = createOpenZoo();

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BASE_URL } from './index';
+import { HOSTED_BASE_URL } from './index';
 
 /**
- * Live smoke test against the free, unauthenticated models endpoint only.
- * No completions are requested. Skip with OPENZOO_SKIP_LIVE=1.
+ * Live smoke test against the hosted gateway's free, unauthenticated models
+ * endpoint only. No completions are requested (those answer 402 without an
+ * x402 payment or a subscription key). Skip with OPENZOO_SKIP_LIVE=1.
  */
 describe.skipIf(process.env.OPENZOO_SKIP_LIVE === '1')(
   'live: OpenZoo hosted API',
   () => {
     it('lists models at /v1/models (free endpoint, no key required)', async () => {
-      const res = await fetch(`${DEFAULT_BASE_URL}/models`, {
+      const res = await fetch(`${HOSTED_BASE_URL}/models`, {
         headers: { Authorization: 'Bearer sk-openzoo' },
       });
 
